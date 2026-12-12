@@ -27,3 +27,4 @@ npm run preview    # Preview the production build locally
 
 - Event details and journey stops can be customized in `src/data.ts`.
 - Display typography loads Google Fonts (`Cinzel`, `Cormorant Garamond`, `Great Vibes`, `Playfair Display`, `Roboto Condensed`) defined in `index.html`, with system serif/sans fallbacks when offline.
+# 25-anniversary-invite-
