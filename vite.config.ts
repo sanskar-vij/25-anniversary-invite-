@@ -10,15 +10,22 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const UNSAFE_7BIT = [0, 10, 13, 34, 38, 60, 92]; // \0, \n, \r, ", &, <, \
-const MIME_TYPES = ["image/jpeg", "audio/mpeg", "image/png", "image/webp"] as const;
+const MIME_TYPES = ["image/jpeg", "audio/mpeg", "image/png", "image/webp", "video/mp4"] as const;
 
 function encodeBase121(buf: Buffer): string {
-  const out: string[] = [];
+  const maxBytes = Math.ceil((buf.length * 8) / 7) * 2 + 2;
+  const out = Buffer.allocUnsafe(maxBytes);
+  let pos = 0;
   let acc = 0;
   let bits = 0;
   const emit = (v: number) => {
     const idx = UNSAFE_7BIT.indexOf(v);
-    out.push(String.fromCharCode(idx >= 0 ? 161 + idx : v));
+    if (idx >= 0) {
+      out[pos++] = 0xc2;
+      out[pos++] = 0xa1 + idx;
+    } else {
+      out[pos++] = v;
+    }
   };
   for (let i = 0; i < buf.length; i++) {
     acc |= buf[i] << bits;
@@ -30,7 +37,7 @@ function encodeBase121(buf: Buffer): string {
     }
   }
   if (bits > 0) emit(acc & 127);
-  return out.join("");
+  return out.subarray(0, pos).toString("utf8");
 }
 
 function u32le(n: number): Buffer {
@@ -72,7 +79,7 @@ function compressSingleFile(): Plugin {
       const assets: { mimeIdx: number; buf: Buffer }[] = [];
 
       jsCode = jsCode.replace(
-        /(['"])data:(image\/(?:jpeg|png|webp)|audio\/mpeg);base64,([A-Za-z0-9+/=]+)\1/g,
+        /(['"])data:(image\/(?:jpeg|png|webp)|audio\/mpeg|video\/mp4);base64,([A-Za-z0-9+/=]+)\1/g,
         (_, _q, mime: string, b64: string) => {
           const key = `${mime}:${b64}`;
           let idx = assetMap.get(key);
@@ -99,11 +106,13 @@ function compressSingleFile(): Plugin {
       const headHtml = html
         .replace(styleMatch[0], () => "")
         .replace(scriptMatch[0], () => "")
-        .replace(/[\r\n]+\s*/g, "");
+        .replace(/>\s+</g, "><")
+        .replace(/\s+/g, " ")
+        .trim();
 
       const loader =
         `<script id="p" type="text/plain" data-n="${pack.length}">${encoded}</script>` +
-        `<script>(async()=>{const e=document.getElementById("p"),s=e.textContent,n=+e.dataset.n,o=new Uint8Array(n),T=[0,10,13,34,38,60,92];e.remove();let a=0,b=0,j=0;for(let i=0;i<s.length&&j<n;i++){const c=s.charCodeAt(i),v=c>127?T[c-161]:c;a|=v<<b;b+=7;while(b>=8&&j<n){o[j++]=a&255;a>>>=8;b-=8}}const dv=new DataView(o.buffer),gl=dv.getUint32(0,!0);let p=4+gl;const cnt=dv.getUint16(p,!0);p+=2;const M=["image/jpeg","audio/mpeg","image/png","image/webp"],A=[];for(let i=0;i<cnt;i++){const t=o[p++],l=dv.getUint32(p,!0);p+=4;A.push(URL.createObjectURL(new Blob([o.subarray(p,p+l)],{type:M[t]})));p+=l}self.__A=A;const gz=new Response(new Blob([o.subarray(4,4+gl)]).stream().pipeThrough(new DecompressionStream("gzip"))),raw=new Uint8Array(await gz.arrayBuffer()),cl=new DataView(raw.buffer).getUint32(0,!0),td=new TextDecoder();const st=document.createElement("style");st.textContent=td.decode(raw.subarray(4,4+cl));document.head.appendChild(st);const sc=document.createElement("script");sc.type="module";sc.textContent=td.decode(raw.subarray(4+cl));document.body.appendChild(sc)})();</script>`;
+        `<script>(async()=>{const e=document.getElementById("p"),s=e.textContent,n=+e.dataset.n,o=new Uint8Array(n),T=[0,10,13,34,38,60,92];e.remove();let a=0,b=0,j=0;for(let i=0;i<s.length&&j<n;i++){const c=s.charCodeAt(i),v=c>127?T[c-161]:c;a|=v<<b;b+=7;while(b>=8&&j<n){o[j++]=a&255;a>>>=8;b-=8}}const dv=new DataView(o.buffer),gl=dv.getUint32(0,!0);let p=4+gl;const cnt=dv.getUint16(p,!0);p+=2;const M=["image/jpeg","audio/mpeg","image/png","image/webp","video/mp4"],A=[];for(let i=0;i<cnt;i++){const t=o[p++],l=dv.getUint32(p,!0);p+=4;A.push(URL.createObjectURL(new Blob([o.subarray(p,p+l)],{type:M[t]})));p+=l}self.__A=A;const gz=new Response(new Blob([o.subarray(4,4+gl)]).stream().pipeThrough(new DecompressionStream("gzip"))),raw=new Uint8Array(await gz.arrayBuffer()),cl=new DataView(raw.buffer).getUint32(0,!0),td=new TextDecoder();const st=document.createElement("style");st.textContent=td.decode(raw.subarray(4,4+cl));document.head.appendChild(st);const sc=document.createElement("script");sc.type="module";sc.textContent=td.decode(raw.subarray(4+cl));document.body.appendChild(sc)})();</script>`;
 
       htmlAsset.source = headHtml.replace("</body>", () => `${loader}</body>`);
     },

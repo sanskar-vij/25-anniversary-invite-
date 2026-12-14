@@ -121,7 +121,7 @@ export function CompassRose({ className }: { className?: string }) {
         </g>
       ))}
       <circle cx={c} cy={c} r="5" fill="#0a1730" stroke="#e2b862" strokeWidth="1.2" />
-      <g fill="#e2b862" fontFamily="Cinzel, serif" fontSize="16" textAnchor="middle">
+      <g fill="#e2b862" fontFamily="var(--font-display)" fontSize="16" textAnchor="middle">
         <text x={c} y="-1">N</text>
         <text x={c} y="214">S</text>
         <text x="-6" y={c + 6}>W</text>
@@ -176,7 +176,7 @@ export function BrassCompass({ className }: { className?: string }) {
           );
         })}
       </g>
-      <g fontFamily="Cinzel, serif" fontSize="10" fontWeight="700" fill="#3b2d1d" textAnchor="middle">
+      <g fontFamily="var(--font-display)" fontSize="10" fontWeight="700" fill="#3b2d1d" textAnchor="middle">
         <text x="60" y="47">N</text>
         <text x="60" y="113">S</text>
         <text x="28" y="80">W</text>
@@ -212,10 +212,10 @@ export function Postmark({ className, text = "AGRA • INDIA • 2000 •" }: { 
           />
         ))}
       </g>
-      <text fontFamily="Roboto Condensed, sans-serif" fontSize="6" fontWeight="700" letterSpacing="1.4" fill="rgba(58,38,22,0.82)">
+      <text fontFamily="var(--font-sans)" fontSize="6" fontWeight="700" letterSpacing="1.4" fill="rgba(58,38,22,0.82)">
         <textPath href={`#${pid}`}>{text}</textPath>
       </text>
-      <text x="30" y="33.5" textAnchor="middle" fontFamily="Cinzel, serif" fontSize="9" fontWeight="700" fill="rgba(58,38,22,0.85)">
+      <text x="30" y="33.5" textAnchor="middle" fontFamily="var(--font-display)" fontSize="9" fontWeight="700" fill="rgba(58,38,22,0.85)">
         25
       </text>
     </svg>

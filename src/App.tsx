@@ -20,38 +20,61 @@ const EASE = [0.32, 0.72, 0, 1] as const;
 const variants: Variants = {
   enter: (c: Custom) =>
     c.kind === "enter"
-      ? { opacity: 0, scale: 1.12, x: 0, zIndex: 2 }
+      ? {
+          clipPath: "circle(0% at 50% 42%)",
+          scale: 1.08,
+          opacity: 1,
+          x: 0,
+          rotateY: 0,
+          transformPerspective: 1200,
+          zIndex: 2,
+        }
       : {
-          x: c.dir > 0 ? "100%" : "-30%",
-          scale: c.dir > 0 ? 1 : 0.94,
-          opacity: c.dir > 0 ? 1 : 0.3,
+          clipPath: "circle(150% at 50% 42%)",
+          x: c.dir > 0 ? "100%" : "-42%",
+          rotateY: c.dir > 0 ? 12 : -12,
+          scale: 0.94,
+          opacity: c.dir > 0 ? 1 : 0.35,
+          transformPerspective: 1200,
           zIndex: c.dir > 0 ? 2 : 1,
         },
   center: (c: Custom) => ({
+    clipPath: "circle(150% at 50% 42%)",
     x: 0,
+    rotateY: 0,
     scale: 1,
     opacity: 1,
+    transformPerspective: 1200,
     transition:
       c.kind === "enter"
-        ? { duration: 1.15, delay: 0.35, ease: [0.22, 1, 0.36, 1] }
-        : { duration: 0.75, ease: EASE },
+        ? { duration: 1.15, ease: [0.22, 1, 0.36, 1] }
+        : { duration: 0.72, ease: EASE },
   }),
   exit: (c: Custom) =>
     c.kind === "enter"
-      ? { opacity: 0, scale: 1.55, zIndex: 1, transition: { duration: 1.15, ease: [0.7, 0, 0.84, 0] } }
+      ? {
+          clipPath: "circle(150% at 50% 42%)",
+          opacity: 0,
+          scale: 1.08,
+          zIndex: 1,
+          transition: { duration: 1.1, ease: "easeOut" },
+        }
       : {
-          x: c.dir > 0 ? "-30%" : "100%",
-          scale: c.dir > 0 ? 0.94 : 1,
-          opacity: c.dir > 0 ? 0.3 : 1,
+          clipPath: "circle(150% at 50% 42%)",
+          x: c.dir > 0 ? "-42%" : "100%",
+          rotateY: c.dir > 0 ? -10 : 10,
+          scale: 0.92,
+          opacity: 0,
+          transformPerspective: 1200,
           zIndex: c.dir > 0 ? 1 : 2,
-          transition: { duration: 0.75, ease: EASE },
+          transition: { duration: 0.72, ease: EASE },
         },
 };
 
-function renderPage(p: number, onEnter: () => void) {
+function renderPage(p: number, onEnter: () => void, onStart: () => void, triggerPlay: number) {
   switch (p) {
     case 0:
-      return <CoverPage onEnter={onEnter} />;
+      return <CoverPage onEnter={onEnter} onStart={onStart} triggerPlay={triggerPlay} />;
     case 1:
       return <AnniversaryPage />;
     case 2:
@@ -69,6 +92,7 @@ export default function App() {
   const [custom, setCustom] = useState<Custom>({ dir: 1, kind: "slide" });
   const [musicOn, setMusicOn] = useState(false);
   const [flash, setFlash] = useState(0);
+  const [coverPlay, setCoverPlay] = useState(0);
   const [hint, setHint] = useState(false);
   const [hintDone, setHintDone] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -89,6 +113,7 @@ export default function App() {
     (to: number) => {
       const from = pageRef.current;
       if (to < 0 || to >= TOTAL || to === from) return;
+      if (to === 0) setCoverPlay(0);
       if (from === 0 && to > 0) {
         void startMusic();
         setFlash((f) => f + 1);
@@ -100,7 +125,17 @@ export default function App() {
     [startMusic]
   );
 
-  const next = useCallback(() => go(pageRef.current + 1), [go]);
+  const triggerCoverVideo = useCallback(() => {
+    if (pageRef.current === 0) setCoverPlay((c) => c + 1);
+  }, []);
+
+  const next = useCallback(() => {
+    if (pageRef.current === 0) {
+      triggerCoverVideo();
+      return;
+    }
+    go(pageRef.current + 1);
+  }, [go, triggerCoverVideo]);
   const prev = useCallback(() => go(pageRef.current - 1), [go]);
   const enter = useCallback(() => go(1), [go]);
 
@@ -149,12 +184,12 @@ export default function App() {
         prev();
       } else if ((e.key === "Enter" || e.key === " ") && pageRef.current === 0 && el?.tagName !== "BUTTON") {
         e.preventDefault();
-        enter();
+        triggerCoverVideo();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [next, prev, enter]);
+  }, [next, prev, triggerCoverVideo]);
 
   // pause music when the tab is hidden
   useEffect(() => {
@@ -229,18 +264,18 @@ export default function App() {
           className="absolute inset-0 overflow-hidden"
           style={{ touchAction: "pan-y", transformOrigin: page === 0 ? "50% 46%" : "50% 50%" }}
         >
-          {renderPage(page, enter)}
+          {renderPage(page, enter, () => void startMusic(), coverPlay)}
         </m.div>
       </AnimatePresence>
 
-      {/* golden flash when entering the journey */}
+      {/* expanding golden iris ring synced with sunset portal transition */}
       {flash > 0 && (
         <m.div
           key={`flash-${flash}`}
-          className="pointer-events-none absolute inset-0 z-[45] bg-[radial-gradient(circle_at_50%_46%,rgba(255,240,196,0.95),rgba(232,196,114,0.45)_38%,transparent_72%)]"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0.9, 0] }}
-          transition={{ duration: 1.5, times: [0, 0.45, 1], ease: "easeInOut" }}
+          className="pointer-events-none absolute left-1/2 top-[42%] z-[45] aspect-square w-[160%] rounded-full border-[3px] border-gold-200/80 shadow-[0_0_45px_rgba(242,217,152,0.75),inset_0_0_45px_rgba(242,217,152,0.45)]"
+          initial={{ x: "-50%", y: "-50%", scale: 0.02, opacity: 0.95 }}
+          animate={{ x: "-50%", y: "-50%", scale: 1.75, opacity: 0 }}
+          transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
         />
       )}
 

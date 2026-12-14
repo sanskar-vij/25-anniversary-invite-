@@ -164,8 +164,8 @@ export default function InvitationPage() {
                       Thank you for being part of our story — every single mile of it.
                     </p>
                     <Heart className="mt-[0.4rem] h-[0.95rem] w-[0.95rem] fill-[#b0392b] text-[#b0392b]" />
-                    <span className="mt-[0.35rem] flex items-center gap-[0.2rem] font-sans text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink/70">
-                      <RotateCcw className="h-[0.62rem] w-[0.62rem]" /> tap to flip back
+                    <span className="mt-[0.35rem] flex items-center gap-[0.25rem] font-sans text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink/75">
+                      <RotateCcw className="h-[0.68rem] w-[0.68rem]" /> tap to flip back
                     </span>
                   </div>
                 </m.div>

@@ -10,6 +10,7 @@ const FADE_STEP_MS = 30;
 class MusicPlayer {
   private audio: HTMLAudioElement | null = null;
   private fadeTimer: number | null = null;
+  private pendingStart: Promise<boolean> | null = null;
   playing = false;
 
   private ensure() {
@@ -53,31 +54,38 @@ class MusicPlayer {
   }
 
   async start(): Promise<boolean> {
+    if (this.pendingStart) return this.pendingStart;
     const audio = this.ensure();
     if (!audio) return false;
     if (this.playing && !audio.paused) return true;
 
     this.clearFade();
     this.playing = true;
-    try {
-      if (audio.paused) {
-        try {
-          audio.volume = 0;
-        } catch {
-          /* ignore */
+    const job = (async () => {
+      try {
+        if (audio.paused) {
+          try {
+            audio.volume = 0;
+          } catch {
+            /* ignore */
+          }
+          await audio.play();
         }
-        await audio.play();
-      }
-      if (!this.playing) {
-        audio.pause();
+        if (!this.playing) {
+          audio.pause();
+          return false;
+        }
+        this.fadeTo(TARGET_VOLUME, 1200);
+        return true;
+      } catch {
+        this.playing = false;
         return false;
+      } finally {
+        this.pendingStart = null;
       }
-      this.fadeTo(TARGET_VOLUME, 1200);
-      return true;
-    } catch {
-      this.playing = false;
-      return false;
-    }
+    })();
+    this.pendingStart = job;
+    return job;
   }
 
   stop() {
