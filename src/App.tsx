@@ -1,17 +1,23 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, LazyMotion, domDrag, m, useDragControls, type Variants } from "framer-motion";
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Hand, MapPin, Music, Share2, Smartphone, VolumeX } from "lucide-react";
 import desktopBg from "./assets/desktop-bg.webp";
 import CoverPage from "./pages/CoverPage";
-import AnniversaryPage from "./pages/AnniversaryPage";
-import InvitationPage from "./pages/InvitationPage";
-import JourneyPage from "./pages/JourneyPage";
-import RsvpPage from "./pages/RsvpPage";
 import { Dots, Sparkles } from "./components/Visuals";
 import { EVENT, PAGE_LABELS, PAGE_NAMES, downloadCalendar, openMaps } from "./data";
 import { music } from "./lib/music";
 import { useMediaQuery } from "./lib/hooks";
 import { cn } from "./utils/cn";
+
+const loadAnniversaryPage = () => import("./pages/AnniversaryPage");
+const loadInvitationPage = () => import("./pages/InvitationPage");
+const loadJourneyPage = () => import("./pages/JourneyPage");
+const loadRsvpPage = () => import("./pages/RsvpPage");
+
+const AnniversaryPage = lazy(loadAnniversaryPage);
+const InvitationPage = lazy(loadInvitationPage);
+const JourneyPage = lazy(loadJourneyPage);
+const RsvpPage = lazy(loadRsvpPage);
 
 const TOTAL = 5;
 type Custom = { dir: number; kind: "enter" | "slide" };
@@ -208,6 +214,13 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
+  // prefetch next page chunk when navigating forward
+  useEffect(() => {
+    if (page === 1) void loadInvitationPage();
+    else if (page === 2) void loadJourneyPage();
+    else if (page === 3) void loadRsvpPage();
+  }, [page]);
+
   // one-time swipe hint on the first inner page
   useEffect(() => {
     if (page >= 2) setHintDone(true);
@@ -226,7 +239,7 @@ export default function App() {
   }, [page, hintDone]);
 
   const screen = (
-    <>
+    <Suspense fallback={<div className="absolute inset-0 bg-navy-900" />}>
       <AnimatePresence initial={false} custom={custom}>
         <m.div
           key={page}
@@ -264,7 +277,15 @@ export default function App() {
           className="absolute inset-0 overflow-hidden"
           style={{ touchAction: "pan-y", transformOrigin: page === 0 ? "50% 46%" : "50% 50%" }}
         >
-          {renderPage(page, enter, () => void startMusic(), coverPlay)}
+          {renderPage(
+            page,
+            enter,
+            () => {
+              void startMusic();
+              void loadAnniversaryPage();
+            },
+            coverPlay
+          )}
         </m.div>
       </AnimatePresence>
 
@@ -363,7 +384,7 @@ export default function App() {
           </m.div>
         )}
       </AnimatePresence>
-    </>
+    </Suspense>
   );
 
   if (!isDesktop) {

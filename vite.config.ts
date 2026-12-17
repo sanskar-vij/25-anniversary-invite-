@@ -120,14 +120,25 @@ function compressSingleFile(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile({ removeViteModuleLoader: true }), compressSingleFile()],
-  esbuild: {
-    legalComments: "none",
-  },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "src"),
+export default defineConfig(({ mode }) => {
+  const isSingleFile = mode === "singlefile";
+  return {
+    base: "./",
+    plugins: [
+      react(),
+      tailwindcss(),
+      ...(isSingleFile ? [viteSingleFile({ removeViteModuleLoader: true }), compressSingleFile()] : []),
+    ],
+    build: {
+      assetsInlineLimit: 4096,
     },
-  },
+    esbuild: {
+      legalComments: "none",
+    },
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "src"),
+      },
+    },
+  };
 });

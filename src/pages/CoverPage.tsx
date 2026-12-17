@@ -71,7 +71,7 @@ export default function CoverPage({
 
   return (
     <div className="absolute inset-0 cursor-pointer overflow-hidden bg-navy-900" onClick={beginDrive}>
-      {/* full-bleed transition video (preloaded on mount for instant tap playback) */}
+      {/* full-bleed transition video (loaded on tap to keep initial opening light) */}
       <m.video
         ref={videoRef}
         src={introVideo}
@@ -79,7 +79,7 @@ export default function CoverPage({
         muted
         playsInline
         loop
-        preload="auto"
+        preload="none"
         initial={false}
         animate={{ opacity: driving ? 1 : 0, scale: driving ? 1.07 : 1 }}
         transition={{

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { CalendarPlus, Clock, Heart, MapPin, Navigation, RotateCcw } from "lucide-react";
 import mapImg from "../assets/vintage-map.webp";
@@ -15,6 +15,12 @@ export default function InvitationPage() {
   const [compassSpin, setCompassSpin] = useState(0);
   const [toast, setToast] = useState("");
   const toastTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    };
+  }, []);
 
   const notify = (msg: string) => {
     setToast(msg);

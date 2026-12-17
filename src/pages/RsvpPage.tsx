@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { CalendarPlus, Check, ChevronDown, Heart, Loader2, Pencil, Sparkles as SparkleIcon } from "lucide-react";
 import carImg from "../assets/mountain-car.webp";
@@ -72,6 +72,13 @@ export default function RsvpPage() {
   const [error, setError] = useState("");
   const [shake, setShake] = useState(0);
   const [burst, setBurst] = useState(0);
+  const submitTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (submitTimer.current) window.clearTimeout(submitTimer.current);
+    };
+  }, []);
 
   const fail = (msg: string) => {
     setError(msg);
@@ -84,7 +91,8 @@ export default function RsvpPage() {
     if (attending === "yes" && !guests) return fail("Please choose the number of guests.");
     setError("");
     setStatus("sending");
-    window.setTimeout(() => {
+    if (submitTimer.current) window.clearTimeout(submitTimer.current);
+    submitTimer.current = window.setTimeout(() => {
       const data: Rsvp = {
         attending,
         name: name.trim(),

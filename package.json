@@ -7,6 +7,7 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
+    "build:singlefile": "vite build --mode singlefile",
     "preview": "vite preview"
   },
   "dependencies": {
